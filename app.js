@@ -1,0 +1,227 @@
+(function () {
+  'use strict';
+
+  /* Аналитика: события без cookies и без персональных данных.
+     События попадают в window.clinicAnalytics (очередь), в window.dataLayer
+     и в CustomEvent 'clinic:event'. Подключение Метрики, GA4 или PostHog:
+     слушайте 'clinic:event' или уже существующий dataLayer, код страницы не меняется. */
+  var queue = window.clinicAnalytics = window.clinicAnalytics || [];
+  function track(name, params) {
+    var data = { event: name, page: location.pathname, ts: new Date().toISOString() };
+    if (params) {
+      for (var key in params) {
+        if (Object.prototype.hasOwnProperty.call(params, key)) data[key] = params[key];
+      }
+    }
+    queue.push(data);
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(data);
+    document.dispatchEvent(new CustomEvent('clinic:event', { detail: data }));
+  }
+  window.clinicTrack = track;
+
+  var referrerHost = 'direct';
+  try {
+    if (document.referrer) referrerHost = new URL(document.referrer).hostname;
+  } catch (e) {}
+  track('page_view', { referrer_host: referrerHost });
+
+  // мобильное меню
+  var burger = document.getElementById('burger');
+  var menu = document.getElementById('mobileMenu');
+  if (burger && menu) {
+    burger.addEventListener('click', function () {
+      var open = menu.classList.toggle('open');
+      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    menu.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        menu.classList.remove('open');
+        burger.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  // подбор по задаче
+  var chips = document.querySelectorAll('.task-chip');
+  var panels = document.querySelectorAll('.task-panel');
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chips.forEach(function (c) {
+        c.classList.remove('active');
+        c.setAttribute('aria-selected', 'false');
+      });
+      panels.forEach(function (p) { p.classList.remove('active'); });
+      chip.classList.add('active');
+      chip.setAttribute('aria-selected', 'true');
+      var panel = document.querySelector('.task-panel[data-panel="' + chip.dataset.task + '"]');
+      if (panel) panel.classList.add('active');
+      track('task_select', { task: chip.dataset.task });
+    });
+  });
+
+  // появление блоков
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  } else {
+    items.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  // просмотр разделов — один раз на раздел за визит
+  if ('IntersectionObserver' in window) {
+    var seen = {};
+    var sio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var id = e.target.id;
+        if (id && !seen[id]) {
+          seen[id] = true;
+          track('section_view', { section: id });
+        }
+        sio.unobserve(e.target);
+      });
+    }, { threshold: 0.35 });
+    document.querySelectorAll('main section[id]').forEach(function (s) { sio.observe(s); });
+  }
+
+  // клики по контактам и CTA
+  document.addEventListener('click', function (ev) {
+    var target = ev.target;
+    var a = target && target.closest ? target.closest('a') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    if (href.indexOf('tel:') === 0) track('cta_click', { cta: 'phone' });
+    else if (href.indexOf('https://wa.me/') === 0) track('cta_click', { cta: 'whatsapp' });
+    else if (href.indexOf('https://t.me/') === 0) track('cta_click', { cta: 'telegram' });
+    else if (href.indexOf('https://max.ru/') === 0) track('cta_click', { cta: 'max' });
+    else if (href.indexOf('mailto:') === 0) track('cta_click', { cta: 'email' });
+    else if (href.indexOf('https://2gis.ru/') === 0) track('cta_click', { cta: '2gis' });
+    else if (href === '#booking') track('cta_click', { cta: 'booking' });
+  }, true);
+
+  // раскрытие вопросов
+  document.querySelectorAll('details').forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      if (!d.open) return;
+      var title = d.querySelector('.acc-title');
+      track('accordion_open', { question: title ? title.textContent.trim().slice(0, 80) : '' });
+    });
+  });
+
+  // заявка
+  var form = document.getElementById('bookingForm');
+  if (!form) return;
+
+  var started = false;
+  var status = document.getElementById('formMsg');
+
+  form.addEventListener('input', function () {
+    if (started) return;
+    started = true;
+    track('form_start');
+  });
+
+  function setError(input, text) {
+    var id = input.getAttribute('aria-describedby');
+    var err = id ? document.getElementById(id) : null;
+    if (err) {
+      err.textContent = text;
+      err.hidden = !text;
+    }
+    input.setAttribute('aria-invalid', text ? 'true' : 'false');
+  }
+
+  function digitCount(value) {
+    var digits = value.match(/\d/g);
+    return digits ? digits.length : 0;
+  }
+
+  function validate() {
+    var name = document.getElementById('name');
+    var phone = document.getElementById('phone');
+    var ok = true;
+    if (!name || name.value.trim().length < 2) {
+      if (name) setError(name, 'Укажите имя — хотя бы две буквы.');
+      ok = false;
+    } else {
+      setError(name, '');
+    }
+    if (!phone || digitCount(phone.value) < 10) {
+      if (phone) setError(phone, 'Укажите телефон — не меньше 10 цифр.');
+      ok = false;
+    } else {
+      setError(phone, '');
+    }
+    return ok;
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+
+    var honey = document.getElementById('company');
+    if (honey && honey.value) {
+      track('form_blocked', { reason: 'honeypot' });
+      return;
+    }
+
+    if (!validate()) {
+      var invalid = form.querySelector('[aria-invalid="true"]');
+      if (invalid) invalid.focus();
+      if (status) {
+        status.textContent = 'Проверьте имя и телефон — без них администратор не сможет связаться.';
+        status.hidden = false;
+      }
+      track('form_error', { field: invalid ? invalid.id : 'unknown' });
+      return;
+    }
+
+    var name = document.getElementById('name').value.trim();
+    var phone = document.getElementById('phone').value.trim();
+    var service = document.getElementById('service').value;
+    var branch = document.getElementById('branch').value;
+    var comment = document.getElementById('comment').value.trim();
+
+    var lines = ['Здравствуйте! Хочу записаться в клинику Натальи Мартынцевой.'];
+    lines.push('Имя: ' + name);
+    lines.push('Телефон: ' + phone);
+    lines.push('Интересует: ' + service);
+    lines.push('Филиал: ' + branch);
+    if (comment) lines.push('Комментарий: ' + comment);
+
+    var text = lines.join('\n');
+    var channel = (ev.submitter && ev.submitter.value) || 'whatsapp';
+    var url;
+
+    if (channel === 'telegram') {
+      url = 'https://t.me/share/url?url=' + encodeURIComponent('https://site-1aq5bd-preview.freebuff.site/') + '&text=' + encodeURIComponent(text);
+    } else if (channel === 'email') {
+      url = 'mailto:iskushenie_kem@mail.ru?subject=' + encodeURIComponent('Заявка с сайта клиники') + '&body=' + encodeURIComponent(text);
+    } else {
+      channel = 'whatsapp';
+      url = 'https://wa.me/79059952855?text=' + encodeURIComponent(text);
+    }
+
+    track('form_submit', { channel: channel });
+
+    var win = window.open(url, '_blank', 'noopener');
+    if (status) {
+      if (!win) {
+        status.textContent = 'Браузер заблокировал окно. Позвоните: +7 905 995-28-55 или напишите в WhatsApp вручную.';
+        track('form_error', { field: 'popup_blocked' });
+      } else {
+        status.textContent = 'Открыли ' + (channel === 'telegram' ? 'Telegram' : channel === 'email' ? 'почтовую программу' : 'WhatsApp') +
+          ' с готовым текстом заявки. Если окно не появилось — позвоните по телефону в блоке контактов.';
+      }
+      status.hidden = false;
+    }
+  });
+})();
