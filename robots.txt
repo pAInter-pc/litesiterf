@@ -19,4 +19,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://site-1aq5bd-preview.freebuff.site/sitemap.xml
+Sitemap: https://xn--80aa0abg2bgd.xn--p1ai/sitemap.xml

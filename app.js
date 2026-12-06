@@ -26,6 +26,37 @@
   } catch (e) {}
   track('page_view', { referrer_host: referrerHost });
 
+  // баннер о cookie и локальном хранилище
+  (function cookieNotice() {
+    var KEY = 'clinic-cookie-ok';
+    try {
+      if (localStorage.getItem(KEY) === '1') return;
+    } catch (e) {}
+
+    var bar = document.createElement('div');
+    bar.className = 'cookie-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Файлы cookie');
+
+    var text = document.createElement('p');
+    text.textContent = 'Мы используем файлы cookie и локальное хранилище, чтобы сайт работал корректно и запоминал ваши настройки. Продолжая просмотр, вы соглашаетесь с этим.';
+
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'btn btn-sm';
+    ok.textContent = 'Понятно';
+    ok.addEventListener('click', function () {
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch (e) {}
+      if (bar.parentNode) bar.parentNode.removeChild(bar);
+    });
+
+    bar.appendChild(text);
+    bar.appendChild(ok);
+    document.body.appendChild(bar);
+  })();
+
   // мобильное меню
   var burger = document.getElementById('burger');
   var menu = document.getElementById('mobileMenu');
@@ -105,7 +136,7 @@
     else if (href.indexOf('https://max.ru/') === 0) track('cta_click', { cta: 'max' });
     else if (href.indexOf('mailto:') === 0) track('cta_click', { cta: 'email' });
     else if (href.indexOf('https://2gis.ru/') === 0) track('cta_click', { cta: '2gis' });
-    else if (href === '#booking') track('cta_click', { cta: 'booking' });
+    else if (href === '#booking' || href.indexOf('kontakty.html') === 0) track('cta_click', { cta: 'booking' });
   }, true);
 
   // раскрытие вопросов
@@ -202,7 +233,7 @@
     var url;
 
     if (channel === 'telegram') {
-      url = 'https://t.me/share/url?url=' + encodeURIComponent('https://site-1aq5bd-preview.freebuff.site/') + '&text=' + encodeURIComponent(text);
+      url = 'https://t.me/share/url?url=' + encodeURIComponent(location.origin + '/') + '&text=' + encodeURIComponent(text);
     } else if (channel === 'email') {
       url = 'mailto:iskushenie_kem@mail.ru?subject=' + encodeURIComponent('Заявка с сайта клиники') + '&body=' + encodeURIComponent(text);
     } else {
