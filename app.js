@@ -39,7 +39,12 @@
     bar.setAttribute('aria-label', 'Файлы cookie');
 
     var text = document.createElement('p');
-    text.textContent = 'Мы используем файлы cookie и локальное хранилище, чтобы сайт работал корректно и запоминал ваши настройки. Продолжая просмотр, вы соглашаетесь с этим.';
+    text.textContent = 'Мы используем файлы cookie и локальное хранилище, чтобы сайт работал корректно и запоминал ваши настройки. Продолжая просмотр, вы соглашаетесь с этим. Подробнее — в ';
+    var policy = document.createElement('a');
+    policy.href = 'politika-konfidencialnosti.html';
+    policy.textContent = 'политике конфиденциальности';
+    text.appendChild(policy);
+    text.appendChild(document.createTextNode('.'));
 
     var ok = document.createElement('button');
     ok.type = 'button';
@@ -133,7 +138,7 @@
     if (href.indexOf('tel:') === 0) track('cta_click', { cta: 'phone' });
     else if (href.indexOf('https://wa.me/') === 0) track('cta_click', { cta: 'whatsapp' });
     else if (href.indexOf('https://t.me/') === 0) track('cta_click', { cta: 'telegram' });
-    else if (href.indexOf('https://max.ru/') === 0) track('cta_click', { cta: 'max' });
+    else if (href.indexOf('https://max.ru/') === 0 || href.indexOf('https://web.max.ru/') === 0) track('cta_click', { cta: 'max' });
     else if (href.indexOf('mailto:') === 0) track('cta_click', { cta: 'email' });
     else if (href.indexOf('https://2gis.ru/') === 0) track('cta_click', { cta: '2gis' });
     else if (href === '#booking' || href.indexOf('kontakty.html') === 0) track('cta_click', { cta: 'booking' });
@@ -179,6 +184,7 @@
   function validate() {
     var name = document.getElementById('name');
     var phone = document.getElementById('phone');
+    var consent = document.getElementById('consent');
     var ok = true;
     if (!name || name.value.trim().length < 2) {
       if (name) setError(name, 'Укажите имя — хотя бы две буквы.');
@@ -191,6 +197,12 @@
       ok = false;
     } else {
       setError(phone, '');
+    }
+    if (!consent || !consent.checked) {
+      if (consent) setError(consent, 'Отметьте согласие на обработку персональных данных.');
+      ok = false;
+    } else {
+      setError(consent, '');
     }
     return ok;
   }
@@ -208,7 +220,7 @@
       var invalid = form.querySelector('[aria-invalid="true"]');
       if (invalid) invalid.focus();
       if (status) {
-        status.textContent = 'Проверьте имя и телефон — без них администратор не сможет связаться.';
+        status.textContent = 'Проверьте имя, телефон и согласие на обработку данных — без них заявка не уйдёт.';
         status.hidden = false;
       }
       track('form_error', { field: invalid ? invalid.id : 'unknown' });

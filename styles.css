@@ -584,3 +584,25 @@ form{position:relative}
   .doctor{padding:22px 20px}
   .slogan{font-size:1.16rem}
 }
+
+/* ===== политика конфиденциальности ===== */
+.legal{max-width:76ch}
+.legal-date{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 30px}
+.legal h2{font-size:clamp(1.2rem,2.2vw,1.55rem);line-height:1.3;margin:36px 0 12px}
+.legal h2:first-of-type{margin-top:0}
+.legal p,.legal li{font-size:.95rem;line-height:1.78}
+.legal p{margin:0 0 14px}
+.legal ul,.legal ol{margin:0 0 18px;padding-left:22px}
+.legal li{margin-bottom:9px}
+.legal strong{color:var(--ink)}
+.legal code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;background:var(--sand);padding:1px 5px}
+.legal a{color:var(--wine);border-bottom:1px solid var(--gold)}
+.cookie-bar a{color:var(--wine);border-bottom:1px solid var(--gold)}
+
+/* ===== согласие в форме и кнопки мессенджеров ===== */
+.contact-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.field-consent label.consent{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:.85rem;line-height:1.55;color:var(--muted);font-weight:400;margin:0;cursor:pointer}
+.field-consent input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;padding:0;accent-color:var(--wine);background:transparent}
+.field-consent .consent a{color:var(--wine);border-bottom:1px solid var(--gold)}
+.field-consent .consent a:hover{border-color:var(--wine)}
+.field-consent .field-error{margin-top:8px}
