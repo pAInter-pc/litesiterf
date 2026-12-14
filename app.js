@@ -160,6 +160,36 @@
   var started = false;
   var status = document.getElementById('formMsg');
 
+  // предвыбор услуги из адреса: kontakty.html?usluga=morpheus-8
+  (function preselectService() {
+    var map = {
+      'morpheus-8': 'Morpheus 8',
+      'smas': 'SMAS-лифтинг',
+      'co2': 'Лазерная шлифовка CO₂',
+      'niti': 'Лифтинговые нити',
+      'liporedukciya': 'Липоредукция подбородка',
+      'inekcii': 'Инъекции: губы / биоревитализация',
+      'botoks': 'Ботулинотерапия',
+      'chistka': 'Чистка лица / пилинг',
+      'epilyaciya': 'Лазерная эпиляция',
+      'massazh': 'Массаж'
+    };
+    var select = document.getElementById('service');
+    if (!select) return;
+    var key = '';
+    try {
+      key = new URLSearchParams(location.search).get('usluga') || '';
+    } catch (e) {}
+    var want = map[key];
+    if (!want) return;
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].text === want) {
+        select.selectedIndex = i;
+        break;
+      }
+    }
+  })();
+
   form.addEventListener('input', function () {
     if (started) return;
     started = true;
@@ -229,16 +259,17 @@
 
     var name = document.getElementById('name').value.trim();
     var phone = document.getElementById('phone').value.trim();
-    var service = document.getElementById('service').value;
-    var branch = document.getElementById('branch').value;
-    var comment = document.getElementById('comment').value.trim();
+    var serviceEl = document.getElementById('service');
+    var service = serviceEl ? serviceEl.value : 'Не знаю — нужна консультация';
+    var commentEl = document.getElementById('comment');
+    var comment = commentEl ? commentEl.value.trim() : '';
 
     var lines = ['Здравствуйте! Хочу записаться в клинику Натальи Мартынцевой.'];
     lines.push('Имя: ' + name);
     lines.push('Телефон: ' + phone);
     lines.push('Интересует: ' + service);
-    lines.push('Филиал: ' + branch);
     if (comment) lines.push('Комментарий: ' + comment);
+    lines.push('Удобный филиал подскажите, пожалуйста.');
 
     var text = lines.join('\n');
     var channel = (ev.submitter && ev.submitter.value) || 'whatsapp';
